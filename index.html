@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gatherly — Christian Events & Jobs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void:         #06030f;
+    --deep:         #0d0618;
+    --mid:          #180a2e;
+    --surface:      #220d3c;
+    --pink-hot:     #FF2D78;
+    --pink-bright:  #ff4d8f;
+    --pink-soft:    #ff85b3;
+    --pink-blush:   #FFB3D1;
+    --pink-pale:    #ffd6e8;
+    --gold:         #FFD700;
+    --gold-lt:      #ffe566;
+    --gold-pale:    #fff3a0;
+    --foam:         #fff0f7;
+    --foam-pure:    #FFFFFF;
+    --water-tint:   rgba(255,45,120,0.35);
+    --text-soft:    rgba(255,179,209,0.7);
+    --text-dim:     rgba(255,133,179,0.45);
+    --border:       rgba(255,45,120,0.2);
+    --border-lt:    rgba(255,179,209,0.1);
+    --glow-pink:    0 0 40px rgba(255,45,120,0.4);
+    --glow-gold:    0 0 30px rgba(255,215,0,0.5);
+    --shadow:       0 4px 32px rgba(6,3,15,0.6);
+    --shadow-lg:    0 16px 60px rgba(6,3,15,0.75);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--void);
+    color: var(--pink-pale);
+    overflow-x: hidden;
+    cursor: none;
+  }
+  * { cursor: none !important; }
+
+  /* ══════════════════════════════════════
+     NEMO CURSOR
+  ══════════════════════════════════════ */
+  #nemo-cursor {
+    position: fixed;
+    pointer-events: none;
+    z-index: 99999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s linear;
+    will-change: left, top;
+  }
+  #nemo-cursor svg {
+    width: 64px; height: 44px;
+    filter: drop-shadow(0 0 8px rgba(255,120,30,0.8)) drop-shadow(0 0 20px rgba(255,160,60,0.4));
+    animation: nemoWiggle 0.4s ease-in-out infinite alternate;
+  }
+  @keyframes nemoWiggle {
+    0%   { transform: rotate(-4deg) scaleY(1); }
+    100% { transform: rotate(4deg) scaleY(0.96); }
+  }
+  #nemo-cursor.moving svg {
+    animation: nemoSwim 0.25s ease-in-out infinite alternate;
+  }
+  @keyframes nemoSwim {
+    0%   { transform: rotate(-6deg) scaleY(1.04); }
+    100% { transform: rotate(6deg) scaleY(0.95); }
+  }
+  /* Nemo trail bubble */
+  .nemo-trail {
+    position: fixed; pointer-events: none; z-index: 99998;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,180,100,0.5) 0%, transparent 70%);
+    animation: trailFade 0.5s ease-out forwards;
+  }
+  @keyframes trailFade {
+    0%   { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+
+  /* ══════════════════════════════════════
+     FIXED BACKGROUND LAYERS
+  ══════════════════════════════════════ */
+  #bg-canvas {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* Bubble field */
+  .bubble-field {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden;
+  }
+  .bubble {
+    position: absolute; bottom: -80px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 32%,
+      rgba(255,179,209,0.6) 0%,
+      rgba(255,45,120,0.08) 60%,
+      transparent 100%);
+    border: 1px solid rgba(255,133,179,0.25);
+    animation: riseUp linear infinite;
+  }
+  @keyframes riseUp {
+    0%   { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+    10%  { opacity: 1; }
+    50%  { transform: translateY(-50vh) translateX(var(--drift,20px)) scale(0.95); }
+    90%  { opacity: 0.6; }
+    100% { transform: translateY(-110vh) translateX(var(--drift2,-15px)) scale(0.85); opacity: 0; }
+  }
+
+  /* ══════════════════════════════════════
+     NAV
+  ══════════════════════════════════════ */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    padding: 18px 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(6,3,15,0.6);
+    backdrop-filter: blur(28px) saturate(180%);
+    border-bottom: 1px solid rgba(255,45,120,0.15);
+    transition: background 0.4s;
+  }
+  nav.scrolled {
+    background: rgba(6,3,15,0.88);
+    border-bottom-color: rgba(255,45,120,0.25);
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px; font-weight: 700;
+    color: var(--foam); letter-spacing: -0.5px;
+  }
+  .nav-logo span { color: var(--pink-hot); }
+  .nav-links { display: flex; gap: 36px; align-items: center; }
+  .nav-links a {
+    text-decoration: none; color: var(--text-soft);
+    font-size: 14px; font-weight: 500;
+    transition: color 0.2s; position: relative;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: -3px; left: 0; width: 0; height: 1px;
+    background: linear-gradient(90deg, var(--pink-hot), var(--gold));
+    transition: width 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+  .nav-links a:hover { color: var(--pink-soft); }
+  .nav-links a:hover::after { width: 100%; }
+  .nav-cta {
+    background: linear-gradient(135deg, var(--pink-hot), #ff6ba8) !important;
+    color: var(--foam-pure) !important;
+    padding: 10px 24px; border-radius: 8px; font-weight: 600 !important;
+    box-shadow: 0 0 24px rgba(255,45,120,0.45);
+    transition: all 0.3s !important;
+  }
+  .nav-cta:hover { box-shadow: 0 0 40px rgba(255,45,120,0.65) !important; transform: translateY(-2px) !important; }
+  .nav-cta::after { display: none !important; }
+
+  /* ══════════════════════════════════════
+     HERO — WATER WORLD
+  ══════════════════════════════════════ */
+  .hero {
+    min-height: 100vh;
+    position: relative; overflow: hidden; z-index: 2;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 60px; align-items: center;
+    padding: 140px 60px 0;
+  }
+
+  /* Atmospheric glow layers */
+  .hero-atmosphere {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 70% at 75% 40%, rgba(255,45,120,0.14) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 50% at 20% 70%, rgba(255,215,0,0.06) 0%, transparent 55%),
+      radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255,45,120,0.2) 0%, transparent 50%);
+  }
+
+  /* Light shafts through water */
+  .light-shafts {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: hidden;
+  }
+  .shaft {
+    position: absolute; top: -10%;
+    background: linear-gradient(180deg,
+      rgba(255,215,0,0.06) 0%,
+      rgba(255,133,179,0.04) 40%,
+      transparent 100%);
+    transform-origin: top center;
+    animation: swayShaft ease-in-out infinite;
+  }
+  .shaft:nth-child(1) { left:12%; width:70px; height:130%; transform:rotate(-10deg); animation-duration:8s; }
+  .shaft:nth-child(2) { left:30%; width:40px; height:110%; transform:rotate(-4deg); animation-duration:11s; animation-delay:1.8s; opacity:0.5; }
+  .shaft:nth-child(3) { left:52%; width:90px; height:140%; transform:rotate(3deg); animation-duration:9s; animation-delay:0.7s; }
+  .shaft:nth-child(4) { left:73%; width:55px; height:120%; transform:rotate(9deg); animation-duration:13s; animation-delay:2.5s; opacity:0.6; }
+  .shaft:nth-child(5) { left:88%; width:35px; height:130%; transform:rotate(-5deg); animation-duration:10s; animation-delay:1s; opacity:0.3; }
+  @keyframes swayShaft {
+    0%,100% { transform: rotate(var(--r,0deg)) scaleX(1); }
+    50%      { transform: rotate(calc(var(--r,0deg) + 3deg)) scaleX(1.15); }
+  }
+
+  /* Water surface line */
+  .water-surface {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 0;
+    height: 52%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .water-body {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg,
+      rgba(255,45,120,0.22) 0%,
+      rgba(255,45,120,0.15) 30%,
+      rgba(180,0,80,0.18) 70%,
+      rgba(100,0,40,0.25) 100%);
+  }
+  .water-top {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(255,133,179,0.5) 20%,
+      rgba(255,215,0,0.3) 50%,
+      rgba(255,133,179,0.5) 80%,
+      transparent 100%);
+    animation: shimmerLine 3s ease-in-out infinite;
+  }
+  @keyframes shimmerLine {
+    0%,100% { opacity:0.6; transform: scaleX(0.98); }
+    50%      { opacity:1;   transform: scaleX(1.02); }
+  }
+  /* SVG wave on surface */
+  .water-wave-svg {
+    position: absolute; top: -18px; left: -5%; width: 110%; height: 40px;
+    animation: waveSurf 3.5s ease-in-out infinite;
+  }
+  @keyframes waveSurf {
+    0%,100% { transform: translateX(0) scaleY(1); }
+    50%      { transform: translateX(-2%) scaleY(1.15); }
+  }
+
+  /* Ground at bottom of water section */
+  .water-ground {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 60px;
+    background: linear-gradient(0deg,
+      rgba(30,0,15,0.9) 0%,
+      rgba(80,0,35,0.4) 70%,
+      transparent 100%);
+  }
+
+  /* Caustic shimmer inside water */
+  .caustic-layer {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      47deg,
+      transparent 0%,
+      rgba(255,215,0,0.03) 1px,
+      transparent 2px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      -32deg,
+      transparent 0%,
+      rgba(255,133,179,0.04) 1px,
+      transparent 2px,
+      transparent 16px
+    );
+    animation: causticShift 5s ease-in-out infinite;
+  }
+  @keyframes causticShift {
+    0%,100% { opacity:0.6; transform:translate(0,0); }
+    50%      { opacity:1;   transform:translate(3px,2px); }
+  }
+
+  /* God rays underwater */
+  .god-rays {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 30% 80% at 25% 0%, rgba(255,215,0,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 20% 60% at 60% 0%, rgba(255,45,120,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 25% 70% at 80% 0%, rgba(255,215,0,0.05) 0%, transparent 70%);
+    animation: godRayPulse 4s ease-in-out infinite;
+  }
+  @keyframes godRayPulse {
+    0%,100% { opacity:0.7; }
+    50%      { opacity:1; }
+  }
+
+  /* ── HERO TEXT ── */
+  .hero-content { position: relative; z-index: 10; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,45,120,0.1);
+    border: 1px solid rgba(255,45,120,0.3);
+    padding: 6px 18px; border-radius: 100px;
+    font-size: 11px; font-weight: 600;
+    color: var(--pink-soft); letter-spacing: 1.8px; text-transform: uppercase;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s ease both;
+    box-shadow: 0 0 20px rgba(255,45,120,0.2);
+  }
+  .hero-eyebrow::before { content: '✦'; font-size: 9px; color: var(--gold); }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(46px,5vw,70px);
+    font-weight: 700; line-height: 1.06;
+    color: var(--foam); margin-bottom: 16px;
+    animation: fadeUp 0.6s 0.1s ease both;
+    text-shadow: 0 0 80px rgba(255,45,120,0.5);
+  }
+  .hero h1 em {
+    font-style: italic;
+    background: linear-gradient(135deg, var(--pink-hot), var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: block;
+    filter: drop-shadow(0 0 20px rgba(255,45,120,0.5));
+  }
+  .hero-student-line {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--text-soft);
+    margin-bottom: 20px; font-weight: 400;
+    animation: fadeUp 0.6s 0.15s ease both;
+  }
+  .hero-student-line::before { content: '✦'; color: var(--gold); font-size: 9px; }
+  .hero-sub {
+    font-size: 16px; line-height: 1.78;
+    color: var(--text-soft); max-width: 500px;
+    margin-bottom: 40px; font-weight: 300;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .hero-btns {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--pink-hot), #ff6ba8);
+    color: var(--foam-pure);
+    padding: 14px 32px; border-radius: 8px;
+    font-size: 15px; font-weight: 600;
+    text-decoration: none; border: none; cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 0 30px rgba(255,45,120,0.5);
+    position: relative; overflow: hidden;
+  }
+  .btn-primary::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at var(--mx,50%) var(--my,50%),
+      rgba(255,215,0,0.35) 0%, transparent 60%);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 50px rgba(255,45,120,0.65); }
+  .btn-primary:hover::after { opacity: 1; }
+  .btn-outline {
+    background: rgba(255,45,120,0.08);
+    color: var(--pink-soft);
+    padding: 14px 32px; border-radius: 8px;
+    font-size: 15px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+    border: 1.5px solid rgba(255,45,120,0.35);
+    transition: all 0.3s; backdrop-filter: blur(10px);
+  }
+  .btn-outline:hover {
+    border-color: var(--pink-hot);
+    background: rgba(255,45,120,0.15);
+    transform: translateY(-3px);
+    box-shadow: 0 0 30px rgba(255,45,120,0.25);
+  }
+  .hero-stats {
+    display: flex; gap: 40px; margin-top: 52px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px; font-weight: 700;
+    color: var(--foam); line-height: 1;
+  }
+  .stat-num span { color: var(--pink-hot); }
+  .stat-label {
+    font-size: 11px; color: var(--text-dim);
+    font-weight: 500; margin-top: 4px;
+    letter-spacing: 0.8px; text-transform: uppercase;
+  }
+
+  /* ── HERO VISUAL — UNDERWATER CARDS ── */
+  .hero-visual {
+    position: relative;
+    animation: fadeIn 0.8s 0.2s ease both;
+    z-index: 10; height: 540px;
+  }
+  .hero-card-stack { position: relative; height: 100%; }
+
+  /* Cards float above water line */
+  .hcard {
+    position: absolute;
+    background: rgba(20,6,35,0.72);
+    backdrop-filter: blur(24px) saturate(160%);
+    border-radius: 18px; padding: 24px;
+    box-shadow:
+      var(--shadow-lg),
+      inset 0 1px 0 rgba(255,179,209,0.12),
+      0 0 0 1px rgba(255,45,120,0.15);
+    border: 1px solid rgba(255,45,120,0.2);
+    transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .hcard:hover { transform: translateY(-6px) scale(1.01); }
+
+  .hcard-main { width: 340px; left: 0; top: 20px; animation: floatCard 5s ease-in-out infinite; }
+  .hcard-job  { width: 285px; right: 0; top: 0px; animation: floatCard 5s 1.6s ease-in-out infinite; }
+  .hcard-mini { width: 230px; left: 28px; bottom: 40px; animation: floatCard 5s 0.9s ease-in-out infinite; }
+
+  @keyframes floatCard {
+    0%,100% { transform: translateY(0px) rotate(0deg); }
+    33%      { transform: translateY(-10px) rotate(0.3deg); }
+    66%      { transform: translateY(-5px) rotate(-0.2deg); }
+  }
+
+  .card-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 100px;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.5px; text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .badge-event { background: rgba(255,45,120,0.12); color: var(--pink-soft); border: 1px solid rgba(255,45,120,0.28); }
+  .badge-job   { background: rgba(255,215,0,0.1);   color: var(--gold-lt);    border: 1px solid rgba(255,215,0,0.22); }
+  .badge-new   { background: rgba(255,133,179,0.1); color: var(--pink-blush); border: 1px solid rgba(255,133,179,0.2); }
+  .card-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: dotPulse 2s ease-in-out infinite; }
+  @keyframes dotPulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50%      { opacity:0.5; transform:scale(0.7); }
+  }
+  .hcard h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 700;
+    color: var(--foam); margin-bottom: 6px; line-height: 1.22;
+  }
+  .hcard p { font-size: 13px; color: var(--text-soft); line-height: 1.56; }
+  .card-meta { display: flex; gap: 16px; margin-top: 14px; font-size: 12px; color: var(--text-dim); }
+  .card-footer {
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px solid rgba(255,45,120,0.12);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .avatar-row { display: flex; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid rgba(20,6,35,0.8); margin-left: -8px;
+    background: linear-gradient(135deg, var(--pink-hot), #8B0038);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: white; font-weight: 700;
+  }
+  .avatar:first-child { margin-left: 0; }
+  .avatar.b { background: linear-gradient(135deg, var(--gold), #cc8800); }
+  .avatar.c { background: linear-gradient(135deg, var(--pink-soft), var(--pink-hot)); }
+  .join-btn {
+    background: linear-gradient(135deg, var(--pink-hot), #ff6ba8);
+    color: var(--foam-pure);
+    padding: 7px 16px; border-radius: 6px;
+    font-size: 12px; font-weight: 700;
+    border: none; cursor: pointer; transition: all 0.3s;
+    box-shadow: 0 0 15px rgba(255,45,120,0.4);
+  }
+  .join-btn:hover { box-shadow: 0 0 28px rgba(255,45,120,0.65); transform: translateY(-2px); }
+  .org-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .org-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--pink-hot), #8B0038);
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .org-name { font-size: 12px; font-weight: 600; color: var(--foam); }
+  .org-verify { font-size: 11px; color: var(--gold); }
+
+  /* ══════════════════════════════════════
+     JELLYFISH SYSTEM
+  ══════════════════════════════════════ */
+  .jellyfish-container {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 3; overflow: hidden;
+  }
+  .jellyfish {
+    position: absolute;
+    animation: jellyfishRise linear forwards;
+    will-change: transform, opacity;
+  }
+  .jellyfish svg {
+    animation: jellyfishPulse ease-in-out infinite;
+    transform-origin: center 40%;
+    filter: drop-shadow(0 0 12px rgba(255,45,120,0.6)) drop-shadow(0 0 30px rgba(200,50,180,0.3));
+  }
+  @keyframes jellyfishRise {
+    0%   { transform: translateY(0) translateX(0); opacity: 0; }
+    8%   { opacity: 1; }
+    88%  { opacity: 0.9; }
+    100% { transform: translateY(var(--rise-dist)) translateX(var(--drift-x)); opacity: 0; }
+  }
+  @keyframes jellyfishPulse {
+    0%,100% { transform: scaleX(1)    scaleY(1)    rotate(var(--tilt,0deg)); }
+    30%      { transform: scaleX(1.12) scaleY(0.88) rotate(var(--tilt,0deg)); }
+    60%      { transform: scaleX(0.94) scaleY(1.06) rotate(var(--tilt,0deg)); }
+  }
+  /* Tentacle sway */
+  .jelly-tentacles {
+    animation: tentacleSway ease-in-out infinite;
+    transform-origin: top center;
+  }
+  @keyframes tentacleSway {
+    0%,100% { transform: skewX(-3deg) translateX(-2px); }
+    50%      { transform: skewX(3deg)  translateX(2px); }
+  }
+
+  /* ══════════════════════════════════════
+     SECTIONS COMMON
+  ══════════════════════════════════════ */
+  section { padding: 100px 60px; position: relative; z-index: 2; }
+  .section-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--pink-soft); margin-bottom: 16px;
+  }
+  .section-label::before { content: '✦'; font-size: 8px; color: var(--gold); }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px,4vw,52px); font-weight: 700; line-height: 1.1;
+    color: var(--foam); margin-bottom: 16px;
+  }
+  .section-sub {
+    font-size: 16px; line-height: 1.78;
+    color: var(--text-soft); max-width: 560px; font-weight: 300;
+  }
+
+  /* Divider wave between sections */
+  .section-wave {
+    position: relative; line-height: 0; z-index: 2; overflow: hidden;
+  }
+  .section-wave svg { display: block; width: 100%; }
+
+  /* ══════════════════════════════════════
+     PROBLEM SECTION
+  ══════════════════════════════════════ */
+  .problem-section {
+    background: linear-gradient(180deg,
+      var(--void) 0%,
+      var(--mid) 40%,
+      var(--deep) 100%);
+    position: relative; overflow: hidden;
+  }
+  .problem-section::before {
+    content: ''; position: absolute; top: -100px; right: -60px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(255,45,120,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .problem-grid {
+    display: grid; grid-template-columns: 1fr 1px 1fr;
+    gap: 0 60px; margin-top: 60px; align-items: start;
+  }
+  .problem-col h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px; font-weight: 700;
+    color: var(--pink-soft); margin-bottom: 24px;
+  }
+  .problem-item { display: flex; gap: 16px; margin-bottom: 28px; }
+  .problem-icon {
+    width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px;
+    background: rgba(255,45,120,0.08); border: 1px solid rgba(255,45,120,0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .problem-item p { font-size: 14px; line-height: 1.72; color: var(--text-soft); padding-top: 8px; }
+  .problem-divider { background: rgba(255,45,120,0.15); align-self: stretch; }
+  .solution-banner {
+    margin-top: 60px; padding: 32px 40px;
+    background: linear-gradient(135deg,
+      rgba(255,45,120,0.1) 0%,
+      rgba(255,215,0,0.06) 100%);
+    border: 1px solid rgba(255,45,120,0.25);
+    border-radius: 16px; display: flex; align-items: center; gap: 24px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 0 60px rgba(255,45,120,0.12), inset 0 1px 0 rgba(255,215,0,0.1);
+  }
+  .solution-banner-icon { font-size: 40px; }
+  .solution-banner h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700; color: var(--pink-soft); margin-bottom: 6px;
+  }
+  .solution-banner p { font-size: 14px; color: var(--text-soft); line-height: 1.65; }
+
+  /* ══════════════════════════════════════
+     HOW IT WORKS
+  ══════════════════════════════════════ */
+  .hiw-section {
+    background: linear-gradient(180deg, var(--deep) 0%, var(--void) 100%);
+  }
+  .tabs {
+    display: flex; gap: 4px; margin: 48px 0 40px;
+    background: rgba(255,45,120,0.07); border-radius: 12px; padding: 4px;
+    width: fit-content; border: 1px solid rgba(255,45,120,0.15);
+  }
+  .tab {
+    padding: 10px 28px; border-radius: 9px; cursor: pointer;
+    font-size: 14px; font-weight: 600; color: var(--text-soft);
+    transition: all 0.3s; border: none; background: transparent;
+  }
+  .tab.active {
+    background: linear-gradient(135deg, var(--pink-hot), #ff6ba8);
+    color: var(--foam-pure);
+    box-shadow: 0 0 24px rgba(255,45,120,0.4);
+  }
+  .tab:hover:not(.active) { color: var(--pink-soft); background: rgba(255,45,120,0.1); }
+  .hiw-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; }
+  .hiw-step {
+    background: rgba(20,6,35,0.65); border-radius: 16px; padding: 28px;
+    border: 1px solid rgba(255,45,120,0.15);
+    position: relative; overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+    backdrop-filter: blur(14px);
+  }
+  .hiw-step::before {
+    content: ''; position: absolute; inset: 0; border-radius: 16px;
+    background: radial-gradient(circle at 50% 0%,
+      rgba(255,45,120,0.1) 0%, transparent 60%);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .hiw-step:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg), 0 0 40px rgba(255,45,120,0.2); }
+  .hiw-step:hover::before { opacity: 1; }
+  .step-num {
+    font-family: 'Playfair Display', serif; font-size: 64px; font-weight: 700;
+    color: rgba(255,45,120,0.07); line-height: 1;
+    position: absolute; top: 12px; right: 18px; pointer-events: none;
+  }
+  .step-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--pink-hot), #8B0038);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 18px;
+    box-shadow: 0 0 24px rgba(255,45,120,0.4);
+  }
+  .hiw-step h4 {
+    font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700;
+    color: var(--foam); margin-bottom: 8px;
+  }
+  .hiw-step p { font-size: 13px; line-height: 1.65; color: var(--text-soft); }
+
+  /* ══════════════════════════════════════
+     FEATURES
+  ══════════════════════════════════════ */
+  .features-section {
+    background: linear-gradient(180deg, var(--void) 0%, rgba(24,10,46,0.5) 100%);
+  }
+  .features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 60px; }
+  .feature-card {
+    background: rgba(20,6,35,0.65); border-radius: 20px; padding: 36px;
+    border: 1px solid rgba(255,45,120,0.15);
+    transition: transform 0.35s, box-shadow 0.35s;
+    backdrop-filter: blur(14px); position: relative; overflow: hidden;
+  }
+  .feature-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,45,120,0.4), rgba(255,215,0,0.3), transparent);
+  }
+  .feature-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg), 0 0 50px rgba(255,45,120,0.2); }
+  .feature-card.featured {
+    grid-column: span 2;
+    background: linear-gradient(135deg,
+      rgba(30,8,50,0.85) 0%,
+      rgba(20,6,35,0.85) 100%);
+    border-color: rgba(255,45,120,0.28);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start;
+  }
+  .feature-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--pink-hot), #8B0038);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin-bottom: 18px;
+    box-shadow: 0 0 24px rgba(255,45,120,0.4);
+  }
+  .feature-card h3 {
+    font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700;
+    color: var(--foam); margin-bottom: 12px;
+  }
+  .feature-card p { font-size: 14px; line-height: 1.72; color: var(--text-soft); margin-bottom: 24px; }
+  .feature-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ftag {
+    padding: 5px 14px; border-radius: 100px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+    background: rgba(255,45,120,0.1); color: var(--pink-soft);
+    border: 1px solid rgba(255,45,120,0.2);
+  }
+  .ftag.light {
+    background: rgba(255,215,0,0.08); color: var(--gold-lt);
+    border-color: rgba(255,215,0,0.2);
+  }
+
+  /* ══════════════════════════════════════
+     TRUST SECTION
+  ══════════════════════════════════════ */
+  .trust-section { background: var(--void); }
+  .trust-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; margin-top: 60px; }
+  .trust-card {
+    background: rgba(20,6,35,0.7); border-radius: 18px; padding: 36px;
+    border: 1px solid rgba(255,45,120,0.15);
+    text-align: center; backdrop-filter: blur(14px);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .trust-card:hover { transform: translateY(-5px); box-shadow: 0 0 40px rgba(255,45,120,0.18); }
+  .trust-card-icon {
+    font-size: 42px; margin-bottom: 18px; display: block;
+    filter: drop-shadow(0 0 12px rgba(255,45,120,0.4));
+  }
+  .trust-card h4 {
+    font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700;
+    color: var(--foam); margin-bottom: 10px;
+  }
+  .trust-card p { font-size: 14px; line-height: 1.7; color: var(--text-soft); }
+
+  /* ══════════════════════════════════════
+     CTA SECTION
+  ══════════════════════════════════════ */
+  .cta-section {
+    text-align: center; padding: 120px 60px;
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, var(--void) 0%, var(--deep) 100%);
+  }
+  .cta-glow {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,45,120,0.2) 0%, transparent 70%);
+    pointer-events: none;
+    animation: ctaBreath 4s ease-in-out infinite;
+  }
+  @keyframes ctaBreath {
+    0%,100% { transform: translate(-50%,-50%) scale(1); opacity:0.7; }
+    50%      { transform: translate(-50%,-50%) scale(1.15); opacity:1; }
+  }
+  .cta-rings {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .ring {
+    position: absolute; border-radius: 50%;
+    border: 1px solid rgba(255,45,120,0.15);
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    animation: ringPulse 4s ease-in-out infinite;
+  }
+  .ring:nth-child(1) { width:300px; height:300px; animation-delay:0s; }
+  .ring:nth-child(2) { width:500px; height:500px; animation-delay:1s; border-color: rgba(255,215,0,0.1); }
+  .ring:nth-child(3) { width:700px; height:700px; animation-delay:2s; }
+  @keyframes ringPulse {
+    0%,100% { opacity:0.5; transform:translate(-50%,-50%) scale(0.98); }
+    50%      { opacity:1;   transform:translate(-50%,-50%) scale(1.02); }
+  }
+  .cta-section .section-title { position: relative; z-index: 1; }
+  .cta-section .section-sub { position: relative; z-index: 1; margin: 0 auto 48px; text-align: center; max-width: 520px; }
+  .cta-btns { display: flex; justify-content: center; gap: 16px; position: relative; z-index: 1; }
+  .btn-light {
+    background: linear-gradient(135deg, var(--pink-hot), #ff6ba8);
+    color: white; padding: 16px 40px; border-radius: 8px;
+    font-size: 16px; font-weight: 600; text-decoration: none;
+    box-shadow: 0 0 40px rgba(255,45,120,0.5); transition: all 0.3s;
+  }
+  .btn-light:hover { transform: translateY(-3px); box-shadow: 0 12px 50px rgba(255,45,120,0.7); }
+  .btn-ghost {
+    background: transparent; color: var(--pink-soft);
+    padding: 16px 40px; border-radius: 8px;
+    font-size: 16px; font-weight: 600; text-decoration: none;
+    border: 1.5px solid rgba(255,45,120,0.35); transition: all 0.3s;
+  }
+  .btn-ghost:hover { border-color: var(--pink-hot); background: rgba(255,45,120,0.1); transform: translateY(-3px); }
+
+  /* ══════════════════════════════════════
+     FOOTER
+  ══════════════════════════════════════ */
+  footer {
+    background: var(--void); padding: 70px 60px 40px;
+    border-top: 1px solid rgba(255,45,120,0.15);
+  }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 60px; margin-bottom: 60px; }
+  .footer-logo {
+    font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700;
+    color: var(--foam); margin-bottom: 16px;
+  }
+  .footer-logo span { color: var(--pink-hot); }
+  .footer-tagline { font-size: 14px; color: var(--text-soft); line-height: 1.7; max-width: 280px; }
+  .footer-col h5 {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--pink-soft); margin-bottom: 20px;
+  }
+  .footer-col a {
+    display: block; text-decoration: none; color: var(--text-dim);
+    font-size: 14px; margin-bottom: 10px; transition: color 0.2s;
+  }
+  .footer-col a:hover { color: var(--pink-soft); }
+  .footer-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 32px; border-top: 1px solid rgba(255,45,120,0.1);
+    font-size: 13px; color: var(--text-dim);
+  }
+  .pakistan-badge {
+    background: rgba(255,45,120,0.08); border: 1px solid rgba(255,45,120,0.2);
+    padding: 6px 16px; border-radius: 100px; font-size: 12px; color: var(--pink-soft);
+  }
+
+  /* ══════════════════════════════════════
+     REVEAL ANIMATIONS
+  ══════════════════════════════════════ */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.12s; }
+  .reveal-delay-2 { transition-delay: 0.24s; }
+  .reveal-delay-3 { transition-delay: 0.36s; }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  /* ══════════════════════════════════════
+     RESPONSIVE
+  ══════════════════════════════════════ */
+  @media (max-width: 900px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 120px 24px 60px; gap: 40px; }
+    .hero-visual { height: 380px; }
+    .hcard-main { width: 280px; }
+    .hcard-job  { width: 240px; right: -10px; }
+    .hcard-mini { width: 200px; }
+    section { padding: 70px 24px; }
+    .problem-grid { grid-template-columns: 1fr; }
+    .problem-divider { display: none; }
+    .hiw-grid { grid-template-columns: 1fr 1fr; }
+    .features-grid { grid-template-columns: 1fr; }
+    .feature-card.featured { grid-column: span 1; grid-template-columns: 1fr; }
+    .trust-row { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 40px; }
+  }
+
+  /* Pink water gradient for entire page bg */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255,45,120,0.12) 0%, transparent 60%),
+      linear-gradient(180deg, var(--void) 0%, #0d0320 100%);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── NEMO CURSOR ── -->
+<div id="nemo-cursor">
+  <svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+    <!-- Tail fin -->
+    <g id="nemo-tail">
+      <polygon points="5,40 22,18 22,62" fill="#FF7A00" stroke="#1a0a00" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="5,40 22,24 22,56" fill="#FF9030" opacity="0.6"/>
+      <!-- Tail stripe -->
+      <line x1="13" y1="25" x2="13" y2="55" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+      <line x1="13" y1="25" x2="13" y2="55" stroke="#1a0a00" stroke-width="4.5" stroke-linecap="round" opacity="0.3"/>
+    </g>
+    <!-- Body -->
+    <ellipse cx="68" cy="40" rx="40" ry="28" fill="#FF6B00" stroke="#1a0a00" stroke-width="2.5"/>
+    <!-- Body sheen -->
+    <ellipse cx="68" cy="33" rx="30" ry="14" fill="#FF8C30" opacity="0.5"/>
+    <!-- White stripe 1 (near tail) -->
+    <ellipse cx="38" cy="40" rx="6" ry="26" fill="white" stroke="#1a0a00" stroke-width="2"/>
+    <!-- White stripe 2 (middle) -->
+    <ellipse cx="62" cy="40" rx="6" ry="26" fill="white" stroke="#1a0a00" stroke-width="2"/>
+    <!-- White stripe 3 (near head) -->
+    <ellipse cx="88" cy="40" rx="5" ry="22" fill="white" stroke="#1a0a00" stroke-width="2"/>
+    <!-- Dorsal fin -->
+    <path d="M 50,14 Q 68,2 85,12 L 85,14 Q 68,10 50,14 Z" fill="#FF6B00" stroke="#1a0a00" stroke-width="2"/>
+    <path d="M 52,14 Q 68,4 84,12" stroke="#FF9050" stroke-width="1.5" fill="none" opacity="0.7"/>
+    <!-- Pectoral fin -->
+    <ellipse cx="70" cy="54" rx="14" ry="8" fill="#FF7A15" stroke="#1a0a00" stroke-width="1.8" transform="rotate(-20,70,54)"/>
+    <!-- Head / face -->
+    <ellipse cx="100" cy="40" rx="18" ry="22" fill="#FF6B00" stroke="#1a0a00" stroke-width="2.5"/>
+    <ellipse cx="100" cy="34" rx="14" ry="12" fill="#FF8C30" opacity="0.45"/>
+    <!-- Eye white -->
+    <circle cx="105" cy="34" r="7" fill="white" stroke="#1a0a00" stroke-width="2"/>
+    <!-- Iris -->
+    <circle cx="106" cy="34" r="4.5" fill="#8B2FC9"/>
+    <!-- Pupil -->
+    <circle cx="107" cy="33" r="2.5" fill="#0a0a0a"/>
+    <!-- Eye shine -->
+    <circle cx="108" cy="31.5" r="1.2" fill="white"/>
+    <!-- Mouth -->
+    <path d="M 112,43 Q 116,46 112,49" stroke="#1a0a00" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <!-- Gill line -->
+    <path d="M 88,22 Q 84,40 88,58" stroke="#1a0a00" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.5"/>
+  </svg>
+</div>
+
+<!-- ── FIXED BACKGROUND JELLYFISH ── -->
+<div class="jellyfish-container" id="jellyfish-field"></div>
+
+<!-- ── FIXED BG: CAUSTICS CANVAS ── -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- ── BUBBLE FIELD ── -->
+<div class="bubble-field" id="bubbles"></div>
+
+
+<!-- ══════════════════════════════════════
+     NAV
+══════════════════════════════════════ -->
+<nav id="navbar">
+  <div class="nav-logo">Gather<span>ly</span></div>
+  <div class="nav-links">
+    <a href="#about">The Problem</a>
+    <a href="#how">How It Works</a>
+    <a href="#events">Features</a>
+    <a href="#trust">Trust</a>
+    <a href="#org" class="nav-cta">Join Now</a>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     HERO — WATER WORLD
+══════════════════════════════════════ -->
+<section class="hero" id="home">
+  <div class="hero-atmosphere"></div>
+  <div class="light-shafts">
+    <div class="shaft"></div>
+    <div class="shaft"></div>
+    <div class="shaft"></div>
+    <div class="shaft"></div>
+    <div class="shaft"></div>
+  </div>
+
+  <!-- Water surface + underwater zone -->
+  <div class="water-surface">
+    <div class="water-body">
+      <div class="caustic-layer"></div>
+      <div class="god-rays"></div>
+    </div>
+    <svg class="water-wave-svg" viewBox="0 0 1200 30" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,15 C150,0 300,28 450,14 C600,0 750,28 900,14 C1050,0 1150,22 1200,15 L1200,0 L0,0 Z"
+        fill="rgba(255,45,120,0.22)"/>
+      <path d="M0,20 C200,5 400,28 600,18 C800,8 1000,26 1200,18 L1200,30 L0,30 Z"
+        fill="rgba(255,45,120,0.12)"/>
+    </svg>
+    <div class="water-top"></div>
+    <div class="water-ground"></div>
+  </div>
+
+  <!-- (jellyfish float globally via #jellyfish-field) -->
+
+  <!-- LEFT: Text content -->
+  <div class="hero-content">
+    <div class="hero-eyebrow">◈ For the Christian Community</div>
+    <h1>
+      Where faith<br>
+      <em>flows freely</em>
+    </h1>
+    <div class="hero-student-line">Now open to students &amp; young professionals</div>
+    <p class="hero-sub">
+      Discover Christian events, church jobs, and volunteer opportunities in your city.
+      Built for Pakistan's believers — growing globally.
+    </p>
+    <div class="hero-btns">
+      <a href="#events" class="btn-primary">Explore Events</a>
+      <a href="#org" class="btn-outline">Post Your Event →</a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-num">12<span>+</span></div>
+        <div class="stat-label">Cities</div>
+      </div>
+      <div>
+        <div class="stat-num">340<span>+</span></div>
+        <div class="stat-label">Events Listed</div>
+      </div>
+      <div>
+        <div class="stat-num">80<span>+</span></div>
+        <div class="stat-label">Organizations</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Floating cards -->
+  <div class="hero-visual">
+    <div class="hero-card-stack">
+
+      <!-- Main event card -->
+      <div class="hcard hcard-main">
+        <div class="card-badge badge-event"><div class="card-dot"></div>Event · Lahore</div>
+        <h4>National Youth Conference 2025</h4>
+        <p>Three days of worship, teaching, and community for young believers.</p>
+        <div class="card-meta">
+          <div>📅 Mar 15–17</div>
+          <div>📍 Lahore, PK</div>
+        </div>
+        <div class="card-footer">
+          <div class="avatar-row">
+            <div class="avatar">A</div>
+            <div class="avatar b">S</div>
+            <div class="avatar c">M</div>
+          </div>
+          <button class="join-btn">Request to Join</button>
+        </div>
+      </div>
+
+      <!-- Job card -->
+      <div class="hcard hcard-job">
+        <div class="card-badge badge-job"><div class="card-dot"></div>Job · Full-time</div>
+        <h4>Youth Pastor</h4>
+        <p>Lead the youth ministry at Grace Community Church, Islamabad.</p>
+        <div class="org-row">
+          <div class="org-icon">⛪</div>
+          <div>
+            <div class="org-name">Grace Community</div>
+            <div class="org-verify">✦ Verified Org</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span style="font-size:12px;color:var(--text-soft)">Islamabad · PKR 45k</span>
+          <button class="join-btn">Apply</button>
+        </div>
+      </div>
+
+      <!-- Mini card -->
+      <div class="hcard hcard-mini">
+        <div class="card-badge badge-new"><div class="card-dot"></div>New</div>
+        <h4>Worship Night</h4>
+        <p style="font-size:12px;color:var(--text-soft)">Karachi · Apr 5 · Free entry</p>
+        <button class="join-btn" style="margin-top:12px;width:100%">View Details</button>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     PROBLEM SECTION
+══════════════════════════════════════ -->
+<section class="problem-section" id="about">
+  <div class="section-label">The Problem</div>
+  <h2 class="section-title">Why events stay<br>within small circles</h2>
+  <p class="section-sub">Great things are happening — conferences, trainings, job openings — but most people never hear about them.</p>
+  <div class="problem-grid">
+    <div class="problem-col reveal">
+      <h3>📢 Organizations face:</h3>
+      <div class="problem-item">
+        <div class="problem-icon">🔒</div>
+        <p>Events only reach existing WhatsApp groups and personal contacts with no way to grow beyond the inner circle.</p>
+      </div>
+      <div class="problem-item">
+        <div class="problem-icon">📉</div>
+        <p>Jobs and volunteer roles go unfilled because the right people simply never see them.</p>
+      </div>
+      <div class="problem-item">
+        <div class="problem-icon">🌐</div>
+        <p>No central platform means organizations must rely on word-of-mouth and manual outreach every time.</p>
+      </div>
+    </div>
+    <div class="problem-divider"></div>
+    <div class="problem-col reveal reveal-delay-1">
+      <h3>🙋 People face:</h3>
+      <div class="problem-item">
+        <div class="problem-icon">🔍</div>
+        <p>No single place to discover events — people miss out simply because they're not in the right group.</p>
+      </div>
+      <div class="problem-item">
+        <div class="problem-icon">📍</div>
+        <p>Can't filter by city or type — everything is scattered across different platforms and accounts.</p>
+      </div>
+      <div class="problem-item">
+        <div class="problem-icon">⏰</div>
+        <p>Find out about events only after they happen, when a friend mentions it later.</p>
+      </div>
+    </div>
+  </div>
+  <div class="solution-banner reveal reveal-delay-2">
+    <div class="solution-banner-icon">✦</div>
+    <div>
+      <h3>Gatherly bridges this gap</h3>
+      <p>One platform where organizations post publicly, users discover locally, and opportunities flow freely beyond the usual circles.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     HOW IT WORKS
+══════════════════════════════════════ -->
+<section class="hiw-section" id="how">
+  <div class="section-label">How it works</div>
+  <h2 class="section-title">Simple from<br>every angle</h2>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(this,'user')">For Users</button>
+    <button class="tab" onclick="switchTab(this,'org')">For Organizations</button>
+  </div>
+  <div id="tab-user" class="hiw-grid">
+    <div class="hiw-step reveal">
+      <div class="step-num">01</div>
+      <div class="step-icon">🌍</div>
+      <h4>Select your city</h4>
+      <p>Choose your country and city to see what's happening near you. Pakistan and beyond.</p>
+    </div>
+    <div class="hiw-step reveal reveal-delay-1">
+      <div class="step-num">02</div>
+      <div class="step-icon">🔎</div>
+      <h4>Browse &amp; filter</h4>
+      <p>Switch between Events and Jobs. Filter by type — conferences, youth, trainings, worship, church roles, NGOs, volunteer.</p>
+    </div>
+    <div class="hiw-step reveal reveal-delay-2">
+      <div class="step-num">03</div>
+      <div class="step-icon">📩</div>
+      <h4>Send a request</h4>
+      <p>Apply to jobs or request to join events. Your details stay private until the org approves.</p>
+    </div>
+    <div class="hiw-step reveal reveal-delay-3">
+      <div class="step-num">04</div>
+      <div class="step-icon">✅</div>
+      <h4>Get approved</h4>
+      <p>Receive confirmation and full event details. Stay connected with the organizing team.</p>
+    </div>
+  </div>
+  <div id="tab-org" class="hiw-grid" style="display:none">
+    <div class="hiw-step reveal">
+      <div class="step-num">01</div>
+      <div class="step-icon">🏢</div>
+      <h4>Get verified</h4>
+      <p>Submit your organization for a quick verification process. Only legitimate orgs can post.</p>
+    </div>
+    <div class="hiw-step reveal reveal-delay-1">
+      <div class="step-num">02</div>
+      <div class="step-icon">📋</div>
+      <h4>Post events &amp; jobs</h4>
+      <p>Upload events or job listings with details, location, and dates. Set them public or invite-only.</p>
+    </div>
+    <div class="hiw-step reveal reveal-delay-2">
+      <div class="step-num">03</div>
+      <div class="step-icon">📥</div>
+      <h4>Receive applications</h4>
+      <p>People from beyond your usual network discover and request to join. Review each request easily.</p>
+    </div>
+    <div class="hiw-step reveal reveal-delay-3">
+      <div class="step-num">04</div>
+      <div class="step-icon">🤝</div>
+      <h4>Approve &amp; connect</h4>
+      <p>Accept or decline requests and communicate directly with approved participants.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     FEATURES
+══════════════════════════════════════ -->
+<section class="features-section" id="events">
+  <div class="section-label">Platform Features</div>
+  <h2 class="section-title">Everything you<br>need, nothing you don't</h2>
+  <div class="features-grid">
+
+    <!-- Featured Events System -->
+    <div class="feature-card featured reveal">
+      <div>
+        <div class="feature-icon">📅</div>
+        <h3>Events System</h3>
+        <p>Browse local conferences, youth meetups, worship nights, and trainings. Filter by your city and availability. Request to join privately — your data only unlocks after approval.</p>
+        <div class="feature-tags">
+          <span class="ftag light">Conferences</span>
+          <span class="ftag light">Youth Events</span>
+          <span class="ftag light">Trainings</span>
+          <span class="ftag light">Worship Nights</span>
+          <span class="ftag light">Public &amp; Private</span>
+        </div>
+      </div>
+      <div style="background:rgba(255,45,120,0.06);border-radius:14px;padding:24px;border:1px solid rgba(255,45,120,0.12)">
+        <div style="font-size:11px;color:rgba(255,179,209,0.35);margin-bottom:18px;font-weight:600;letter-spacing:1px;text-transform:uppercase">Upcoming in Lahore</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="background:rgba(255,45,120,0.07);border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,45,120,0.1)">
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--foam)">National Youth Conference</div>
+              <div style="font-size:12px;color:var(--text-dim);margin-top:2px">Mar 15–17 · 3 days</div>
+            </div>
+            <div style="background:linear-gradient(135deg,var(--pink-hot),#ff6ba8);color:white;font-size:11px;font-weight:700;padding:5px 14px;border-radius:100px;box-shadow:0 0 14px rgba(255,45,120,0.4)">Join</div>
+          </div>
+          <div style="background:rgba(255,45,120,0.05);border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,45,120,0.08)">
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--foam)">Leadership Training</div>
+              <div style="font-size:12px;color:var(--text-dim);margin-top:2px">Apr 2 · 1 day</div>
+            </div>
+            <div style="background:rgba(255,179,209,0.08);color:rgba(255,179,209,0.6);font-size:11px;font-weight:700;padding:5px 14px;border-radius:100px;border:1px solid rgba(255,179,209,0.12)">View</div>
+          </div>
+          <div style="background:rgba(255,45,120,0.05);border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,45,120,0.08)">
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--foam)">Women's Prayer Retreat</div>
+              <div style="font-size:12px;color:var(--text-dim);margin-top:2px">Apr 20–21 · Weekend</div>
+            </div>
+            <div style="background:rgba(255,179,209,0.08);color:rgba(255,179,209,0.6);font-size:11px;font-weight:700;padding:5px 14px;border-radius:100px;border:1px solid rgba(255,179,209,0.12)">View</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Jobs System -->
+    <div class="feature-card reveal" id="jobs">
+      <div class="feature-icon">💼</div>
+      <h3>Jobs System</h3>
+      <p>Church roles, NGO positions, and volunteer opportunities posted by verified organizations. Apply directly from the platform with a clean, simple process.</p>
+      <div class="feature-tags">
+        <span class="ftag">Church Jobs</span>
+        <span class="ftag">NGO Roles</span>
+        <span class="ftag">Volunteer</span>
+        <span class="ftag">Part-time</span>
+      </div>
+    </div>
+
+    <!-- City-First -->
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon">📍</div>
+      <h3>City-First Discovery</h3>
+      <p>Everything organized by Country → City. See only what's relevant where you are. Starting from Pakistan, growing globally.</p>
+      <div class="feature-tags">
+        <span class="ftag">Pakistan → City</span>
+        <span class="ftag">Global expansion</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     TRUST
+══════════════════════════════════════ -->
+<section class="trust-section" id="trust">
+  <div class="section-label">Trust &amp; Safety</div>
+  <h2 class="section-title">Built on<br>trust from day one</h2>
+  <p class="section-sub">Fake posts aren't tolerated. User data is protected. Organizations are verified before they can post anything.</p>
+  <div class="trust-row">
+    <div class="trust-card reveal">
+      <div class="trust-card-icon">🏛️</div>
+      <h4>Verified Organizations</h4>
+      <p>Every church, NGO, or group must pass verification before posting. No anonymous listings.</p>
+    </div>
+    <div class="trust-card reveal reveal-delay-1">
+      <div class="trust-card-icon">🔐</div>
+      <h4>Data Protected</h4>
+      <p>Your personal details are only shared with an organization after they approve your request.</p>
+    </div>
+    <div class="trust-card reveal reveal-delay-2">
+      <div class="trust-card-icon">🚫</div>
+      <h4>No Fake Posts</h4>
+      <p>Strict moderation ensures every event and job is real, relevant, and posted by a legitimate entity.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     CTA
+══════════════════════════════════════ -->
+<section class="cta-section" id="org">
+  <div class="cta-glow"></div>
+  <div class="cta-rings">
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+  </div>
+  <div class="section-label" style="justify-content:center">Get started</div>
+  <h2 class="section-title">Ready to reach<br>beyond your circle?</h2>
+  <p class="section-sub">Whether you're looking for an event or posting one — Gatherly is the platform built for the Christian community in Pakistan.</p>
+  <div class="cta-btns">
+    <a href="#" class="btn-light">Explore as User</a>
+    <a href="#" class="btn-ghost">Join as Organization →</a>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     FOOTER
+══════════════════════════════════════ -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo">Gather<span>ly</span></div>
+      <p class="footer-tagline">Bridging the gap between Christian organizations and the people they want to reach.</p>
+    </div>
+    <div class="footer-col">
+      <h5>Platform</h5>
+      <a href="#">Events</a>
+      <a href="#">Jobs</a>
+      <a href="#">Cities</a>
+      <a href="#">Organizations</a>
+    </div>
+    <div class="footer-col">
+      <h5>Company</h5>
+      <a href="#">About</a>
+      <a href="#">Blog</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-col">
+      <h5>Legal</h5>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Use</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 Gatherly. All rights reserved.</p>
+    <div class="pakistan-badge">🇵🇰 Starting from Pakistan</div>
+  </div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════
+   NAV SCROLL
+══════════════════════════════════════ */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 60);
+});
+
+/* ══════════════════════════════════════
+   TABS
+══════════════════════════════════════ */
+function switchTab(btn, tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-user').style.display = tab === 'user' ? 'grid' : 'none';
+  document.getElementById('tab-org').style.display  = tab === 'org'  ? 'grid' : 'none';
+}
+
+/* ══════════════════════════════════════
+   REVEAL ON SCROLL
+══════════════════════════════════════ */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+/* ══════════════════════════════════════
+   BUBBLE SPAWNER
+══════════════════════════════════════ */
+const bubbleField = document.getElementById('bubbles');
+function spawnBubble() {
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  const size  = 4 + Math.random() * 18;
+  const left  = Math.random() * 100;
+  const dur   = 9 + Math.random() * 15;
+  const delay = Math.random() * 4;
+  const drift = (Math.random() - 0.5) * 60;
+  b.style.cssText = `
+    width:${size}px; height:${size}px;
+    left:${left}%;
+    --drift:${drift}px;
+    --drift2:${-drift * 0.7}px;
+    animation-duration:${dur}s;
+    animation-delay:${delay}s;
+    opacity:${0.15 + Math.random() * 0.5};
+  `;
+  bubbleField.appendChild(b);
+  setTimeout(() => b.remove(), (dur + delay) * 1000 + 500);
+}
+for (let i = 0; i < 28; i++) spawnBubble();
+setInterval(spawnBubble, 1100);
+
+/* ══════════════════════════════════════
+   CAUSTIC CANVAS (pink + gold tones)
+══════════════════════════════════════ */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let t = 0;
+
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+function drawCaustics() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const w = canvas.width, h = canvas.height;
+  t += 0.007;
+
+  // Pink caustic blobs
+  for (let i = 0; i < 14; i++) {
+    const x = (Math.sin(t * 0.6 + i * 0.85) * 0.5 + 0.5) * w;
+    const y = (Math.cos(t * 0.45 + i * 1.12) * 0.5 + 0.5) * h;
+    const r = 100 + Math.sin(t + i) * 50;
+
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, `rgba(255,45,120,${0.07 + Math.sin(t * 0.5 + i) * 0.03})`);
+    grad.addColorStop(0.5, `rgba(255,45,120,0.02)`);
+    grad.addColorStop(1, 'rgba(255,45,120,0)');
+
+    ctx.beginPath();
+    ctx.ellipse(
+      x, y,
+      r * (0.6 + Math.sin(t * 1.2 + i) * 0.3),
+      r * (0.4 + Math.cos(t * 0.85 + i) * 0.3),
+      t * 0.25 + i,
+      0, Math.PI * 2
+    );
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  // Gold accent caustics
+  for (let i = 0; i < 6; i++) {
+    const x = (Math.cos(t * 0.4 + i * 1.4) * 0.5 + 0.5) * w;
+    const y = (Math.sin(t * 0.55 + i * 0.9) * 0.5 + 0.5) * h;
+    const r = 60 + Math.cos(t * 1.1 + i) * 30;
+
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, `rgba(255,215,0,${0.04 + Math.sin(t + i) * 0.02})`);
+    grad.addColorStop(1, 'rgba(255,215,0,0)');
+
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  requestAnimationFrame(drawCaustics);
+}
+drawCaustics();
+
+/* ══════════════════════════════════════
+   JELLYFISH SYSTEM — Rise from below
+══════════════════════════════════════ */
+const jellyField = document.getElementById('jellyfish-field');
+
+// Jellyfish color palettes
+const jellyPalettes = [
+  { bell: 'rgba(255,45,120,0.55)',  bellDark: 'rgba(180,0,80,0.7)',   rib: 'rgba(255,133,179,0.5)', tentacle: 'rgba(255,80,150,0.45)',  glow: '255,45,120'  },
+  { bell: 'rgba(200,30,220,0.5)',   bellDark: 'rgba(130,0,170,0.65)', rib: 'rgba(220,100,255,0.45)',tentacle: 'rgba(180,50,230,0.4)',   glow: '200,30,220'  },
+  { bell: 'rgba(255,120,180,0.45)', bellDark: 'rgba(200,50,120,0.6)', rib: 'rgba(255,180,210,0.5)', tentacle: 'rgba(255,100,160,0.4)',  glow: '255,120,180' },
+  { bell: 'rgba(100,50,255,0.45)',  bellDark: 'rgba(60,0,200,0.6)',   rib: 'rgba(150,100,255,0.4)', tentacle: 'rgba(120,60,255,0.35)',  glow: '100,50,255'  },
+];
+
+function makeJellyfishSVG(size, palette, numTentacles) {
+  const w = size, h = size * 1.6;
+  const bw = w * 0.5, bh = h * 0.32;
+  const cx = w / 2, cy = h * 0.32;
+
+  // Tentacles
+  let tentaclesSVG = '';
+  for (let i = 0; i < numTentacles; i++) {
+    const tx = (w * 0.15) + (i / (numTentacles - 1)) * (w * 0.7);
+    const len = bh * (2.5 + Math.random() * 2.5);
+    const wave = 6 + Math.random() * 10;
+    const cp1x = tx + wave * (i % 2 === 0 ? 1 : -1);
+    const cp2x = tx - wave * (i % 2 === 0 ? 1 : -1);
+    tentaclesSVG += `<path d="M ${tx},${cy + bh * 0.7} C ${cp1x},${cy + bh + len * 0.3} ${cp2x},${cy + bh + len * 0.6} ${tx + (Math.random()-0.5)*8},${cy + bh + len}"
+      stroke="${palette.tentacle}" stroke-width="${0.8 + Math.random()*1.2}" fill="none" stroke-linecap="round" opacity="${0.6 + Math.random()*0.3}"/>`;
+  }
+
+  // Inner ribs
+  let ribsSVG = '';
+  for (let i = 0; i < 5; i++) {
+    const ribY = cy - bh * 0.85 + (i / 4) * bh * 1.5;
+    const ribW = bw * Math.sqrt(1 - Math.pow((ribY - cy) / bh, 2)) * 0.95;
+    if (ribW > 2) {
+      ribsSVG += `<ellipse cx="${cx}" cy="${ribY}" rx="${ribW}" ry="1.2" fill="none" stroke="${palette.rib}" stroke-width="0.8" opacity="${0.4 + i * 0.08}"/>`;
+    }
+  }
+
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+    <defs>
+      <radialGradient id="bg_${Math.random().toString(36).slice(2)}" cx="50%" cy="40%" r="55%">
+        <stop offset="0%" stop-color="${palette.rib}" stop-opacity="0.7"/>
+        <stop offset="60%" stop-color="${palette.bell}" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="${palette.bellDark}" stop-opacity="0.9"/>
+      </radialGradient>
+    </defs>
+    <!-- Tentacles (behind bell) -->
+    <g class="jelly-tentacles">${tentaclesSVG}</g>
+    <!-- Bell -->
+    <ellipse cx="${cx}" cy="${cy}" rx="${bw}" ry="${bh}"
+      fill="url(#bg_${Math.random().toString(36).slice(2)})"
+      stroke="${palette.rib}" stroke-width="1"/>
+    <!-- Inner ribs -->
+    ${ribsSVG}
+    <!-- Oral arms (central thick tentacles) -->
+    <path d="M ${cx-4},${cy+bh*0.6} Q ${cx-14},${cy+bh*1.5} ${cx-6},${cy+bh*2.5}"
+      stroke="${palette.tentacle}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.55"/>
+    <path d="M ${cx+4},${cy+bh*0.6} Q ${cx+14},${cy+bh*1.5} ${cx+6},${cy+bh*2.5}"
+      stroke="${palette.tentacle}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.55"/>
+    <!-- Top highlight -->
+    <ellipse cx="${cx}" cy="${cy - bh*0.35}" rx="${bw*0.55}" ry="${bh*0.25}"
+      fill="white" opacity="0.12"/>
+  </svg>`;
+}
+
+function spawnJellyfish() {
+  const jelly = document.createElement('div');
+  jelly.className = 'jellyfish';
+
+  const palette = jellyPalettes[Math.floor(Math.random() * jellyPalettes.length)];
+  const size    = 40 + Math.random() * 80;           // 40–120px wide
+  const left    = 2  + Math.random() * 93;           // % across
+  const riseDist = -(window.innerHeight + size * 2); // rises full screen
+  const driftX  = (Math.random() - 0.5) * 180;      // gentle horizontal drift
+  const dur     = 12 + Math.random() * 22;           // 12–34s rise time
+  const delay   = Math.random() * 8;
+  const tilt    = (Math.random() - 0.5) * 14;        // slight tilt
+  const pulseSpeed = 1.2 + Math.random() * 1.8;
+
+  jelly.style.cssText = `
+    left: ${left}%;
+    bottom: -${size * 1.8}px;
+    --rise-dist: ${riseDist}px;
+    --drift-x: ${driftX}px;
+    --tilt: ${tilt}deg;
+    animation-duration: ${dur}s;
+    animation-delay: ${delay}s;
+    filter: drop-shadow(0 0 ${size * 0.18}px rgba(${palette.glow},0.7));
+  `;
+
+  const numTentacles = 5 + Math.floor(Math.random() * 7);
+  jelly.innerHTML = makeJellyfishSVG(size, palette, numTentacles);
+
+  // Set pulse speed on inner SVG
+  const svg = jelly.querySelector('svg');
+  if (svg) svg.style.animationDuration = pulseSpeed + 's';
+
+  jellyField.appendChild(jelly);
+  setTimeout(() => jelly.remove(), (dur + delay) * 1000 + 1000);
+}
+
+// Seed initial jellyfish
+for (let i = 0; i < 8; i++) {
+  setTimeout(spawnJellyfish, i * 900);
+}
+setInterval(() => {
+  spawnJellyfish();
+  if (Math.random() > 0.55) spawnJellyfish(); // occasional double
+}, 2200);
+
+/* ══════════════════════════════════════
+   NEMO CURSOR — smooth lerp follow
+══════════════════════════════════════ */
+const nemoCursor = document.getElementById('nemo-cursor');
+let mouseX = window.innerWidth  / 2;
+let mouseY = window.innerHeight / 2;
+let nemoX  = mouseX, nemoY = mouseY;
+let prevNemoX = mouseX;
+let facingRight = true;
+let moveTimer = null;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+
+  // Direction flip
+  const dx = e.clientX - prevNemoX;
+  if (Math.abs(dx) > 2) {
+    const shouldFaceRight = dx > 0;
+    if (shouldFaceRight !== facingRight) {
+      facingRight = shouldFaceRight;
+      nemoCursor.querySelector('svg').style.transform = facingRight
+        ? 'scaleX(1)' : 'scaleX(-1)';
+    }
+  }
+  prevNemoX = e.clientX;
+
+  // Swimming animation burst
+  nemoCursor.classList.add('moving');
+  clearTimeout(moveTimer);
+  moveTimer = setTimeout(() => nemoCursor.classList.remove('moving'), 200);
+
+  // Bubble trail
+  spawnNemoTrail(e.clientX, e.clientY);
+});
+
+// Smooth lerp loop for Nemo
+function animateNemo() {
+  const ease = 0.11;
+  nemoX += (mouseX - nemoX) * ease;
+  nemoY += (mouseY - nemoY) * ease;
+  nemoCursor.style.left = nemoX + 'px';
+  nemoCursor.style.top  = nemoY + 'px';
+  requestAnimationFrame(animateNemo);
+}
+animateNemo();
+
+// Tiny orange trail bubbles
+let trailThrottle = 0;
+function spawnNemoTrail(x, y) {
+  const now = Date.now();
+  if (now - trailThrottle < 80) return;
+  trailThrottle = now;
+
+  const t = document.createElement('div');
+  t.className = 'nemo-trail';
+  const sz = 6 + Math.random() * 10;
+  t.style.cssText = `
+    left: ${x - sz/2}px;
+    top:  ${y - sz/2}px;
+    width: ${sz}px;
+    height: ${sz}px;
+    animation-duration: ${0.4 + Math.random() * 0.3}s;
+  `;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 700);
+}
+
+
+/* ══════════════════════════════════════
+   BUTTON RIPPLE (mouse tracking)
+══════════════════════════════════════ */
+document.querySelectorAll('.btn-primary').forEach(btn => {
+  btn.addEventListener('mousemove', e => {
+    const r = btn.getBoundingClientRect();
+    btn.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+    btn.style.setProperty('--my', ((e.clientY - r.top)  / r.height * 100) + '%');
+  });
+});
+
+/* ══════════════════════════════════════
+   CARD HOVER — pink glow intensifier
+══════════════════════════════════════ */
+document.querySelectorAll('.hcard').forEach(card => {
+  card.addEventListener('mouseenter', () => {
+    card.style.boxShadow = `var(--shadow-lg), 0 0 50px rgba(255,45,120,0.4), inset 0 1px 0 rgba(255,215,0,0.15)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.boxShadow = '';
+  });
+});
+</script>
+</body>
+</html>
